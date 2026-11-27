@@ -7,8 +7,8 @@ import 'features/alkhair/presentation/cubit/alkhair_cubit.dart';
 import 'features/alkhair/presentation/screens/create_request_screen.dart';
 import 'features/splash/presentation/splash_screen.dart';
 
-class FiAlkhairApp extends StatelessWidget {
-  const FiAlkhairApp({super.key});
+class FeekAlkhairApp extends StatelessWidget {
+  const FeekAlkhairApp({super.key});
 
   @override
   Widget build(BuildContext context) {

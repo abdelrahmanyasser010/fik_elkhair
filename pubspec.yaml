@@ -1,7 +1,7 @@
-name: fi_alkhair
-version: 1.0.0+1
+name: feek_alkhair
+version: 0.5.0+5
 publish_to: 'none'
-description: Feek Alkhair community mobility Flutter demo, API-ready.
+description: Feek Alkhair community mobility Flutter demo, domain-ready and API-ready.
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -15,6 +15,7 @@ dependencies:
   equatable: ^2.0.7
   google_fonts: ^6.2.1
   intl: ^0.20.2
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:

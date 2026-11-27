@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/storage/local_session_store.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import 'auth_screen.dart';
@@ -18,7 +19,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final pages = const [
     _OnboardingData(icon: Icons.volunteer_activism_rounded, title: 'مشوار بسيط.. ممكن يبقى خير كبير', body: 'اطلب توصيلة لمشوار ضروري، أو ساعد حد طريقه قريب من طريقك.'),
     _OnboardingData(icon: Icons.route_rounded, title: 'لو في سكتك، خد حد معاك', body: 'بنقرب لك الطلبات من مسارك عشان المساعدة تكون سهلة ومناسبة للطرفين.'),
-    _OnboardingData(icon: Icons.verified_user_rounded, title: 'أمان وخصوصية قبل كل شيء', body: 'توثيق، مشاركة حالة المشوار، وجهة طوارئ، وبيانات تظهر فقط عند الحاجة.'),
+    _OnboardingData(icon: Icons.map_outlined, title: 'من أي محافظة في مصر', body: 'حدد مشوارك، والمسار هو اللي يحدد مين مناسب يساعدك — مش اسم المحافظة.'),
   ];
 
   @override
@@ -53,7 +54,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  void _finish() => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+  Future<void> _finish() async {
+    await LocalSessionStore.markOnboardingComplete();
+    if (!mounted) return;
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+  }
 }
 
 class _OnboardingData {

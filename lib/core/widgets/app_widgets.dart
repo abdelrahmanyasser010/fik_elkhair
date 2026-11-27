@@ -90,7 +90,7 @@ class InfoPill extends StatelessWidget {
     final c = color ?? AppColors.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(color: c.withOpacity(.08), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: c.withValues(alpha: .08), borderRadius: BorderRadius.circular(99)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 14, color: c), const SizedBox(width: 6), Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c, fontWeight: FontWeight.w700))]),
     );
   }
@@ -117,24 +117,141 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-class MockMap extends StatelessWidget {
-  final String? label;
-  final bool route;
-  const MockMap({super.key, this.label, this.route = true});
+class PlacePickerTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool selected;
+
+  const PlacePickerTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+    this.selected = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(13)),
+              child: Icon(icon, color: AppColors.primary, size: 21),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: selected ? AppColors.ink : AppColors.muted,
+                  ),
+                ),
+              ]),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class RouteMapPreview extends StatelessWidget {
+  final String origin;
+  final String destination;
+  final String? badge;
+  final bool showRoute;
+
+  const RouteMapPreview({
+    super.key,
+    required this.origin,
+    required this.destination,
+    this.badge,
+    this.showRoute = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 200,
+      height: 205,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: const Color(0xFFF0F5F2), borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F5F2),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Stack(children: [
-        ...List.generate(7, (i) => Positioned(top: 20.0 + i * 29, left: i.isEven ? -30 : 40, right: i.isEven ? 30 : -40, child: Transform.rotate(angle: i.isEven ? -.1 : .08, child: Container(height: 8, color: Colors.white)))),
-        ...List.generate(5, (i) => Positioned(left: 35.0 + i * 92, top: -10, bottom: -10, child: Transform.rotate(angle: .05, child: Container(width: 7, color: Colors.white)))),
-        if (route) Positioned(left: 65, right: 64, top: 93, child: Container(height: 4, decoration: BoxDecoration(color: AppColors.primary.withOpacity(.7), borderRadius: BorderRadius.circular(99)))),
-        const Positioned(right: 46, top: 73, child: Icon(Icons.location_on_rounded, color: AppColors.primaryDark, size: 30)),
-        const Positioned(left: 50, top: 71, child: Icon(Icons.favorite_rounded, color: AppColors.warm, size: 28)),
-        if (label != null) Positioned(right: 12, bottom: 12, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: Text(label!, style: Theme.of(context).textTheme.bodySmall))),
+        ...List.generate(
+          7,
+          (i) => Positioned(
+            top: 18.0 + i * 29,
+            left: i.isEven ? -28 : 38,
+            right: i.isEven ? 28 : -38,
+            child: Transform.rotate(
+              angle: i.isEven ? -.1 : .08,
+              child: Container(height: 8, color: Colors.white),
+            ),
+          ),
+        ),
+        ...List.generate(
+          5,
+          (i) => Positioned(
+            left: 32.0 + i * 92,
+            top: -10,
+            bottom: -10,
+            child: Transform.rotate(angle: .05, child: Container(width: 7, color: Colors.white)),
+          ),
+        ),
+        if (showRoute)
+          Positioned(
+            left: 64,
+            right: 64,
+            top: 94,
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: .72), borderRadius: BorderRadius.circular(99)),
+            ),
+          ),
+        const Positioned(right: 44, top: 73, child: Icon(Icons.my_location_rounded, color: AppColors.primaryDark, size: 25)),
+        const Positioned(left: 48, top: 70, child: Icon(Icons.location_on_rounded, color: AppColors.warm, size: 30)),
+        Positioned(
+          right: 12,
+          left: 12,
+          bottom: 11,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .96), borderRadius: BorderRadius.circular(13)),
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  '$origin  ←  $destination',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (badge != null) ...[
+                const SizedBox(width: 8),
+                Text(badge!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              ],
+            ]),
+          ),
+        ),
       ]),
     );
   }

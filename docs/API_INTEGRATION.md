@@ -1,87 +1,68 @@
-# فيك الخير — API Integration Contract v2
+# API Integration Contract — Feek Alkhair v5
 
-الواجهة الحالية تعمل على Mock Repository. عند الربط الحقيقي استبدل `MockAlkhairRepository` بتنفيذ HTTP مع الحفاظ على Cubit/UI.
+الواجهة تتعامل مع `AlkhairRepository`. عند توفر الـBackend، أنشئ `ApiAlkhairRepository` بدون تغيير الشاشات أو الـCubit contract.
 
-## 1) Auth / profile
-- `POST /auth/otp/request`
-- `POST /auth/otp/verify`
+## Auth / profile
+- `POST /auth/request-otp`
+- `POST /auth/verify-otp`
 - `GET /me`
 - `PATCH /me`
+- `POST /me/delete-request`
 
-## 2) طلبات المساعدة
-- `POST /help-requests`
-- `GET /help-requests/mine`
-- `GET /help-requests/{id}`
-- `PATCH /help-requests/{id}/cancel`
-- `PATCH /help-requests/{id}/status`
+## Requests
+- `GET /requests/mine`
+- `POST /requests`
+- `POST /requests/{id}/cancel`
+- `PATCH /requests/{id}/recurrence` (`paused`, `end_date`, weekdays)
 
-الطلب العادي لا يحتاج تقريرًا طبيًا. خزّن `reason` كفئة عامة فقط. لا تجعل التشخيص الطبي جزءًا إجباريًا من الـpayload.
+`HelpRequest` لا يحتوي detour أو pickup distance. الرحلات ذهاب/عودة ترسل `legs[]` مستقلة.
 
-## 3) المتطوع — مشوار حالي
-- `POST /helper/routes/match`
-  - pickup lat/lng
-  - destination lat/lng
-  - departure_at
-  - max_detour_minutes
-  - accepted_reason_codes[]
-  - vehicle_type
+## Helper routes / matching
+- `GET /helper/routes`
+- `POST /helper/routes`
+- `PATCH /helper/routes/{id}`
+- `POST /helper/matches`
 
-الـBackend هو المسؤول عن إرجاع الطلبات مرتبة حسب:
-1. route overlap
-2. detour minutes
-3. pickup distance
-4. schedule compatibility
-5. vehicle/case compatibility
+Request body للمطابقة يشمل route polyline/points، وقت التحرك، flexible window، max detour، accepted reasons وبيانات capability للمساعد.
 
-لا تعتمد على straight-line distance فقط.
+Response: `RequestMatch[]` وفي كل Match:
+- `match_id`
+- `request`
+- `detour_minutes`
+- `pickup_distance_km`
+- `pickup_eta_minutes`
+- `score`
 
-## 4) جدول المتطوع
-- `GET /helper/schedules`
-- `POST /helper/schedules`
-- `PATCH /helper/schedules/{id}`
-- `PATCH /helper/schedules/{id}/enabled`
-- `DELETE /helper/schedules/{id}`
+- `POST /helper/matches/{matchId}/accept`
+- `PATCH /helper/trips/{requestId}/status`
 
-الجدول لا يقبل أي طلب تلقائيًا. دوره إرسال match notification فقط، والمتطوع يقرر كل مرة.
+## Verification
+- `POST /helper/verification/documents`
+- `POST /helper/verification/submit`
+- `GET /helper/verification`
 
-## 5) Maps
-يفضل تنفيذ المطابقة على الـBackend باستخدام Google Maps Platform:
-- Places / Geocoding للعناوين
-- Routes API لحساب الطريق الأساسي
-- route matrix / route calculations لحساب الانحراف الحقيقي
+الـBackend هو مصدر الحقيقة لحالة التوثيق وصلاحية المركبة. لا يثق في client flags.
 
-التطبيق يرسل coordinates والقيود، والـBackend يعيد `distance_from_route_km` و`detour_minutes` وmatch score.
+## Saved places
+- `GET /saved-places`
+- `POST /saved-places`
+- `DELETE /saved-places/{id}`
 
-## 6) التوثيق
-Requester:
-- OTP ورقم هاتف كافيان في الـMVP للطلب العادي.
-- لا تطلب تقريرًا طبيًا افتراضيًا.
-
-Helper carrying people:
-- identity verification
-- driving licence
-- vehicle licence
-- vehicle data/photo
-- backend review status
-- expiry dates تدار في الخلفية مع تنبيه قبل الحاجة لإجراء.
-
-مستندات التوثيق لا تظهر للطرف الآخر.
-
-## 7) Notifications
+## Notifications
 - `GET /notifications`
 - `PATCH /notifications/{id}/read`
 - `POST /notifications/read-all`
 - `POST /devices/push-token`
 
-Push events:
-- request matched
-- helper on the way / arrived / trip started / completed
-- helper schedule match
-- saved route reminder
-- verification action required
+## Safety / feedback / support
+- `POST /trips/{id}/feedback`
+- `POST /trips/{id}/reports`
+- `POST /support/tickets`
 
-## 8) Privacy
-- أظهر موقعًا تقريبيًا قبل قبول المساعدة، وليس عنوان المنزل الدقيق.
-- بيانات الاتصال تُفتح فقط بعد match وفق قواعد المنتج.
-- لا تعرض تقارير أو بيانات صحية للمتطوع.
-- ضع retention policy منفصلة للموقع، الرحلات، ومستندات التوثيق.
+## Server-side rules required
+- women-only request => female helper only.
+- needs-car request => verified car helper only.
+- accepting people trips => verified helper only.
+- request acceptance must be atomic to prevent two helpers accepting the same request.
+- status transitions validated server-side.
+- contact data returned only after authorized match/acceptance stage.

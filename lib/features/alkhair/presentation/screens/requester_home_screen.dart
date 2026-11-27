@@ -33,11 +33,11 @@ class RequesterHomeScreen extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppColors.primaryDark, AppColors.primary]), borderRadius: BorderRadius.circular(24)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.volunteer_activism_rounded, color: Colors.white)), const Spacer(), const InfoPill(icon: Icons.favorite_rounded, text: 'فيك الخير', color: AppColors.warm)]),
+              Row(children: [Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.volunteer_activism_rounded, color: Colors.white)), const Spacer(), const Wrap(spacing: 6, children: [InfoPill(icon: Icons.favorite_rounded, text: 'فيك الخير', color: AppColors.warm), InfoPill(icon: Icons.public_rounded, text: 'كل الجمهورية', color: AppColors.warm)])]),
               const SizedBox(height: 20),
               Text('قول مشوارك بس، من غير حكايات طويلة', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
               const SizedBox(height: 6),
-              Text('منين، لفين، وإمتى. هنحاول نوصلك بحد طريقه مناسب.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white.withOpacity(.82))),
+              Text('منين، لفين، وإمتى. هنحاول نوصلك بحد طريقه مناسب.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: .82))),
               const SizedBox(height: 16),
               FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primaryDark), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateRequestScreen())), icon: const Icon(Icons.add_location_alt_rounded), label: const Text('اطلب مساعدة في مشوار')),
             ]),
@@ -52,7 +52,7 @@ class RequesterHomeScreen extends StatelessWidget {
           Row(children: [
             Expanded(child: _QuickCard(icon: Icons.bolt_rounded, title: 'مشوار قريب', subtitle: 'هتتحرك قريب ومحتاج مساعدة', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateRequestScreen(startSoon: true))))),
             const SizedBox(width: 10),
-            Expanded(child: _QuickCard(icon: Icons.calendar_month_outlined, title: 'موعد لاحق', subtitle: 'حدد يوم ووقت للمشوار', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateRequestScreen())))),
+            Expanded(child: _QuickCard(icon: Icons.compare_arrows_rounded, title: 'ذهاب وعودة', subtitle: 'حدد ميعاد الذهاب والرجوع', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateRequestScreen(startRoundTrip: true))))),
           ]),
           const SizedBox(height: 10),
           Row(children: [
@@ -61,11 +61,21 @@ class RequesterHomeScreen extends StatelessWidget {
             Expanded(child: _QuickCard(icon: Icons.person_add_alt_1_outlined, title: 'لشخص تاني', subtitle: 'اطلب لوالدك أو حد قريب منك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateRequestScreen(forAnother: true))))),
           ]),
           const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              onTap: () => context.read<AlkhairCubit>().setMode(UserMode.helper),
+              leading: const Icon(Icons.volunteer_activism_outlined, color: AppColors.primary),
+              title: const Text('عندك وقت تساعد حد؟'),
+              subtitle: const Text('بدّل لوضع تقديم المساعدة من نفس الحساب'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(18)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
+              const Icon(Icons.info_outline_rounded, color: AppColors.primary),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('مش مطلوب تقرير أو إثبات', style: Theme.of(context).textTheme.titleMedium),

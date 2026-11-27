@@ -21,7 +21,7 @@ class RoleChoiceScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Text('تحب تستخدم «فيك الخير» إزاي دلوقتي؟', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 7),
-          Text('اختيارك مش دائم. تقدر تبدّل في أي وقت من صفحة المزيد.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+          Text('الحساب واحد، وتقدر تبدّل في أي وقت بين طلب المساعدة وتقديمها. الخدمة مصممة لكل محافظات الجمهورية.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 22),
           _RoleCard(
             icon: Icons.front_hand_outlined,

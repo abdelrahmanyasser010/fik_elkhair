@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'request_status_screen.dart';
+import 'helper_trip_screen.dart';
 
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key});
@@ -35,14 +36,14 @@ class _TripCard extends StatelessWidget {
   final bool requester;
   const _TripCard({required this.request, required this.requester});
   @override
-  Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(20), onTap: requester ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => RequestStatusScreen(requestId: request.id))) : null, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => Card(child: InkWell(borderRadius: BorderRadius.circular(20), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => requester ? RequestStatusScreen(requestId: request.id) : HelperTripScreen(requestId: request.id))), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [InfoPill(icon: request.status == HelpRequestStatus.completed ? Icons.check_rounded : Icons.schedule_rounded, text: _status(request.status), color: request.status == HelpRequestStatus.completed ? AppColors.success : AppColors.primary), const Spacer(), Text('${request.scheduledAt.day}/${request.scheduledAt.month}/${request.scheduledAt.year}', style: Theme.of(context).textTheme.bodySmall)]),
     const SizedBox(height: 12),
     Row(children: [const Icon(Icons.my_location_rounded, size: 16, color: AppColors.primary), const SizedBox(width: 8), Expanded(child: Text(request.pickup, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodyMedium))]),
     const SizedBox(height: 7),
     Row(children: [const Icon(Icons.location_on_outlined, size: 17, color: AppColors.primary), const SizedBox(width: 8), Expanded(child: Text(request.destination, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodyMedium))]),
     const Divider(height: 22),
-    Row(children: [Icon(requester ? Icons.favorite_outline_rounded : Icons.volunteer_activism_outlined, size: 17, color: AppColors.warm), const SizedBox(width: 7), Expanded(child: Text(requester ? request.reason.label : 'ساعدت في تيسير المشوار', style: Theme.of(context).textTheme.bodySmall)), if (requester) const Icon(Icons.chevron_left_rounded, size: 19)]),
+    Row(children: [Icon(requester ? Icons.favorite_outline_rounded : Icons.volunteer_activism_outlined, size: 17, color: AppColors.warm), const SizedBox(width: 7), Expanded(child: Text(requester ? '${request.reason.label} • ${request.tripType.label}' : 'ساعدت في تيسير المشوار', style: Theme.of(context).textTheme.bodySmall)), if (requester) const Icon(Icons.chevron_left_rounded, size: 19)]),
   ]))));
   String _status(HelpRequestStatus s) => switch (s) {HelpRequestStatus.pending => 'بانتظار المساعدة', HelpRequestStatus.matched => 'تم القبول', HelpRequestStatus.helperOnWay => 'في الطريق', HelpRequestStatus.arrived => 'وصل', HelpRequestStatus.inTrip => 'جاري', HelpRequestStatus.completed => 'مكتمل', HelpRequestStatus.cancelled => 'ملغي'};
 }

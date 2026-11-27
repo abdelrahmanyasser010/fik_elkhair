@@ -1,37 +1,32 @@
-# فيك الخير — Demo v2 status
+# حالة مشروع «فيك الخير» — v5
 
-## مكتمل في الـDemo
-- الهوية والاسم: فيك الخير
-- Splash + الآية + onboarding + OTP demo
-- نفس الحساب: محتاج مساعدة / أقدر أساعد
-- requester home بدون shortcuts شكلية
-- إنشاء طلب: قريب / لاحق / متكرر / لشخص آخر
-- لا يوجد تقرير طبي إجباري
-- helper home مع «أنا خارج دلوقتي»
-- تحديد وجهة المتطوع ووقت التحرك وأقصى انحراف
-- فلترة الفئات العامة التي يقبلها المتطوع
-- جدول طرق ثابتة للمتطوع مع enable/disable + زر «أنا طالع على الطريق ده»
-- نتائج مرتبة حسب detour mock
-- notifications داخل التطبيق
-- More مختلفة حسب وضع requester/helper
-- التوثيق والمركبة يظهران للمتطوع فقط
-- إزالة «جهة الطوارئ» من More
-- مشاركة الرحلة أصبحت «مع شخص تختاره» داخل الرحلة فقط
-- Repository seam جاهز للـAPI
+النسخة الحالية Demo Frontend/Domain جاهزة لبدء التكامل الخارجي.
 
-## Mock حاليًا
-- المسافات والانحراف عن الطريق
-- الخريطة
-- OTP
-- التوثيق
-- Push notifications
-- Backend matching
+## مكتمل داخل التطبيق
 
-## قبل Production
-1. Backend API
-2. Google Maps Platform + server-side route matching
-3. Firebase/OneSignal
-4. Secure document storage
-5. Admin review & abuse reports
-6. Legal review in Egypt for transport licensing / volunteer model / insurance / liability
-7. Privacy compliance for location and sensitive data
+- حساب واحد يطلب مساعدة أو يقدّم مساعدة.
+- طلب مشوار لنفس المستخدم أو لشخص آخر.
+- ذهاب فقط أو ذهاب وعودة، مع `TripLeg` مستقلة داخليًا.
+- وقت مرن.
+- تكرار منظم بالأيام + نهاية اختيارية + إيقاف/استئناف.
+- مسار حالي للمساعد وجداول طرق ثابتة.
+- `RequestMatch` مستقل عن `HelpRequest`.
+- فلترة مطابقة حسب الفئات والانحراف والوقت والمركبة وسيدات فقط.
+- State machine مركزية لمشوار المساعد.
+- طلبات المستخدم، مساعدات المستخدم، إشعارات، تقييمات وبلاغات.
+- توثيق المساعد كشرط قبول، مع Demo approval للاختبار.
+- ملف شخصي قابل للتعديل ومحفوظ محليًا.
+- جلسة محفوظة: Onboarding مرة واحدة + دخول مباشر + آخر mode.
+- أماكن محفوظة عبر Repository.
+- دعم/إلغاء/حذف حساب كعقود Repository جاهزة للـAPI.
+- دعم جميع محافظات الجمهورية في التسجيل وأمثلة اختيار الأماكن.
+
+## لا يزال يحتاج خدمات حقيقية
+
+1. Google Maps / Places / Routes لحساب المسار، ETA، detour وroute overlap الحقيقي.
+2. Backend/Auth/OTP وقاعدة بيانات.
+3. Firebase Cloud Messaging.
+4. File upload للتوثيق ومراجعة Admin.
+5. Native call/message/share بعد سياسات كشف بيانات التواصل.
+6. Admin dashboard للطلبات والبلاغات والتوثيق.
+7. مراجعة قانونية نهائية قبل Production.

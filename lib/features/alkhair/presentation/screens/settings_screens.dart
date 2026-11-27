@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/egypt_governorates.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
+import 'place_picker_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  @override State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController name;
   late final TextEditingController phone;
-  late final TextEditingController city;
+  late String governorate;
+  late UserGender gender;
 
   @override
   void initState() {
@@ -22,235 +25,229 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = context.read<AlkhairCubit>().state.profile;
     name = TextEditingController(text: p?.name);
     phone = TextEditingController(text: p?.phone);
-    city = TextEditingController(text: p?.city);
+    governorate = p?.governorate ?? 'القاهرة';
+    gender = p?.gender ?? UserGender.unspecified;
   }
 
-  @override
-  void dispose() { name.dispose(); phone.dispose(); city.dispose(); super.dispose(); }
+  @override void dispose() { name.dispose(); phone.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('الملف الشخصي')),
     body: PageContainer(child: ListView(children: [
-      const Center(child: Stack(children: [CircleAvatar(radius: 45, backgroundColor: AppColors.mint, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary)), Positioned(left: 0, bottom: 0, child: CircleAvatar(radius: 15, backgroundColor: AppColors.primary, child: Icon(Icons.camera_alt_outlined, size: 15, color: Colors.white)))])),
+      const Center(child: CircleAvatar(radius: 45, backgroundColor: AppColors.mint, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary))),
       const SizedBox(height: 22),
       TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم الكامل')),
       const SizedBox(height: 11),
       TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
       const SizedBox(height: 11),
-      TextField(controller: city, decoration: const InputDecoration(labelText: 'المدينة')),
+      DropdownButtonFormField<String>(initialValue: governorate, decoration: const InputDecoration(labelText: 'المحافظة'), items: EgyptGovernorates.all.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(), onChanged: (v) => setState(() => governorate = v ?? governorate)),
+      const SizedBox(height: 11),
+      DropdownButtonFormField<UserGender>(initialValue: gender, decoration: const InputDecoration(labelText: 'النوع - اختياري'), items: UserGender.values.map((g) => DropdownMenuItem(value: g, child: Text(g.label))).toList(), onChanged: (v) => setState(() => gender = v ?? gender)),
+      const SizedBox(height: 6),
+      Text('يُستخدم فقط لتطبيق تفضيل «سيدات فقط» عند المطابقة.', style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 18),
-      FilledButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الحفظ محليًا في الـDemo. API endpoint جاهز للربط.'))), child: const Text('حفظ التعديلات')),
+      FilledButton(onPressed: _save, child: const Text('حفظ التعديلات')),
       const SizedBox(height: 24),
-      TextButton(style: TextButton.styleFrom(foregroundColor: AppColors.danger), onPressed: () => _deleteAccount(context), child: const Text('طلب حذف الحساب')),
+      TextButton(style: TextButton.styleFrom(foregroundColor: AppColors.danger), onPressed: _deleteAccount, child: const Text('طلب حذف الحساب')),
     ])),
   );
 
-  void _deleteAccount(BuildContext context) => showDialog(context: context, builder: (_) => AlertDialog(title: const Text('حذف الحساب'), content: const Text('في النسخة النهائية سيتم إرسال طلب حذف للحساب والبيانات وفق سياسة الاحتفاظ القانونية. الزر هنا تجريبي فقط.'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))]));
+  Future<void> _save() async {
+    await context.read<AlkhairCubit>().updateProfile(name: name.text.trim(), phone: phone.text.trim(), governorate: governorate, gender: gender);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ بياناتك.')));
+  }
+
+  void _deleteAccount() => showDialog(context: context, builder: (dialogContext) => AlertDialog(
+    title: const Text('طلب حذف الحساب'),
+    content: const Text('سيتم تسجيل طلب حذف الحساب والبيانات. في الـBackend النهائي يطبّق الطلب حسب سياسة الاحتفاظ والمتطلبات القانونية.'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+      FilledButton(onPressed: () async { Navigator.pop(dialogContext); await context.read<AlkhairCubit>().requestAccountDeletion(); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تسجيل طلب حذف الحساب.'))); }, child: const Text('تأكيد الطلب')),
+    ],
+  ));
 }
 
-class VerificationScreen extends StatefulWidget {
+class VerificationScreen extends StatelessWidget {
   const VerificationScreen({super.key});
-  @override
-  State<VerificationScreen> createState() => _VerificationScreenState();
-}
-
-class _VerificationScreenState extends State<VerificationScreen> {
-  final Set<int> done = {0, 1};
-  final items = const [('بطاقة الرقم القومي - الوجه', Icons.badge_outlined), ('بطاقة الرقم القومي - الخلف', Icons.badge_outlined), ('صورة شخصية واضحة', Icons.face_outlined)];
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('توثيق الحساب')),
     body: PageContainer(child: ListView(children: [
-      _info(context, 'التوثيق يساعدنا نقلل الحسابات الوهمية ويحافظ على ثقة المجتمع. بيانات الهوية لا تظهر للمستخدمين الآخرين.'),
-      const SizedBox(height: 16),
-      ...List.generate(items.length, (i) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Card(child: ListTile(onTap: () => setState(() => done.contains(i) ? done.remove(i) : done.add(i)), leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: done.contains(i) ? AppColors.mint : AppColors.background, borderRadius: BorderRadius.circular(12)), child: Icon(done.contains(i) ? Icons.check_rounded : items[i].$2, color: done.contains(i) ? AppColors.success : AppColors.primary)), title: Text(items[i].$1), subtitle: Text(done.contains(i) ? 'تم الرفع - Demo' : 'اضغط لرفع الصورة'), trailing: const Icon(Icons.chevron_left_rounded))))),
-      const SizedBox(height: 8),
-      FilledButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال البيانات للمراجعة - Demo'))), child: const Text('إرسال للمراجعة')),
+      _info(context, 'توثيق الهوية العام ليس شرطًا لإنشاء طلب في النسخة الحالية. توثيق المساعد يظهر عند محاولة توصيل أشخاص.'),
+      const SizedBox(height: 14),
+      const EmptyState(icon: Icons.verified_user_outlined, title: 'التوثيق عند الحاجة', subtitle: 'سنطلب أقل قدر ممكن من المستندات حسب نوع المساعدة، وتبقى المستندات للإدارة فقط.'),
     ])),
   );
 }
 
 class HelperProfileScreen extends StatefulWidget {
   const HelperProfileScreen({super.key});
-  @override
-  State<HelperProfileScreen> createState() => _HelperProfileScreenState();
+  @override State<HelperProfileScreen> createState() => _HelperProfileScreenState();
 }
 
 class _HelperProfileScreenState extends State<HelperProfileScreen> {
-  String vehicle = 'سيارة';
-  final uploaded = <String>{'رخصة القيادة', 'رخصة المركبة'};
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('التوثيق والمركبة')),
-    body: PageContainer(child: ListView(children: [
-      _info(context, 'التوثيق مطلوب فقط لو هتوصل أشخاص: هوية + رخصة قيادة + رخصة مركبة. المستندات للإدارة فقط، وبعد الاعتماد هتشوف حالة بسيطة «موثّق» من غير تفاصيل مزعجة.'),
-      const SizedBox(height: 16),
-      DropdownButtonFormField<String>(initialValue: vehicle, decoration: const InputDecoration(labelText: 'وسيلة المساعدة'), items: const ['سيارة', 'موتوسيكل', 'توصيل طلبات/دواء فقط'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => vehicle = v ?? vehicle)),
-      const SizedBox(height: 11),
-      const TextField(decoration: InputDecoration(labelText: 'نوع وموديل المركبة', hintText: 'هيونداي إلنترا 2017')),
-      const SizedBox(height: 11),
-      const TextField(decoration: InputDecoration(labelText: 'رقم اللوحة')),
-      const SizedBox(height: 16),
-      ...['بطاقة الهوية', 'رخصة القيادة', 'رخصة المركبة', 'صورة واضحة للمركبة'].map((e) => Padding(padding: const EdgeInsets.only(bottom: 9), child: Card(child: ListTile(onTap: () => setState(() => uploaded.contains(e) ? uploaded.remove(e) : uploaded.add(e)), leading: Icon(uploaded.contains(e) ? Icons.check_circle_rounded : Icons.upload_file_rounded, color: uploaded.contains(e) ? AppColors.success : AppColors.primary), title: Text(e), subtitle: Text(uploaded.contains(e) ? 'تم الرفع' : 'مطلوب للتوثيق'))))),
-      const SizedBox(height: 8),
-      FilledButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال بيانات المتطوع للمراجعة - Demo'))), child: const Text('حفظ وإرسال للمراجعة')),
-      const SizedBox(height: 10),
-      _info(context, 'تواريخ انتهاء الرخص تُراجع في الخلفية. التطبيق ينبهك فقط قبل الانتهاء أو لو مطلوب إجراء؛ مش هنعرض لك شاشة مليانة تواريخ كل مرة.'),
-    ])),
-  );
-}
+  late String vehicle;
+  late final TextEditingController vehicleLabel;
+  final uploaded = <String>{};
 
-class SavedPlacesScreen extends StatefulWidget {
-  const SavedPlacesScreen({super.key});
   @override
-  State<SavedPlacesScreen> createState() => _SavedPlacesScreenState();
-}
+  void initState() {
+    super.initState();
+    final p = context.read<AlkhairCubit>().state.profile;
+    vehicle = p?.vehicleType.isNotEmpty == true ? p!.vehicleType : 'سيارة';
+    vehicleLabel = TextEditingController(text: p?.vehicleLabel);
+    if (p?.helperVerified == true) uploaded.addAll({'بطاقة الهوية', 'رخصة القيادة', 'رخصة المركبة', 'صورة واضحة للمركبة'});
+  }
 
-class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
-  final places = <(String, String, IconData)>[
-    ('المنزل', 'حي مقبل - بني سويف', Icons.home_outlined),
-    ('مركز الغسيل', 'شارع عبد السلام عارف', Icons.local_hospital_outlined),
-  ];
+  @override void dispose() { vehicleLabel.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
+    final peopleTransport = vehicle != 'توصيل طلبات/دواء فقط';
+    final requiredDocs = peopleTransport ? ['بطاقة الهوية', 'رخصة القيادة', 'رخصة المركبة', 'صورة واضحة للمركبة'] : ['بطاقة الهوية'];
+    return Scaffold(
+      appBar: AppBar(title: const Text('التوثيق ووسيلة المساعدة')),
+      body: PageContainer(child: ListView(children: [
+        _info(context, peopleTransport ? 'لو هتوصل أشخاص، نحتاج هوية + رخصة قيادة + رخصة مركبة. المستندات للإدارة فقط.' : 'لو هتساعد في توصيل طلب/دواء فقط، نقل الأشخاص مش هيظهر لك ولا يحتاج بيانات مركبة.'),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(initialValue: vehicle, decoration: const InputDecoration(labelText: 'وسيلة المساعدة'), items: const ['سيارة', 'موتوسيكل', 'توصيل طلبات/دواء فقط'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => vehicle = v ?? vehicle)),
+        if (peopleTransport) ...[
+          const SizedBox(height: 11),
+          TextField(controller: vehicleLabel, decoration: const InputDecoration(labelText: 'نوع وموديل المركبة', hintText: 'مثال: هيونداي إلنترا 2017')),
+        ],
+        const SizedBox(height: 16),
+        ...requiredDocs.map((e) => Padding(padding: const EdgeInsets.only(bottom: 9), child: Card(child: ListTile(
+          onTap: () => setState(() => uploaded.contains(e) ? uploaded.remove(e) : uploaded.add(e)),
+          leading: Icon(uploaded.contains(e) ? Icons.check_circle_rounded : Icons.upload_file_rounded, color: uploaded.contains(e) ? AppColors.success : AppColors.primary),
+          title: Text(e), subtitle: Text(uploaded.contains(e) ? 'مرفوع في الـDemo' : 'اضغط لإضافة المستند'),
+        )))),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: uploaded.length >= requiredDocs.length ? _submit : null, child: const Text('حفظ وإرسال للمراجعة')),
+        const SizedBox(height: 10),
+        _info(context, 'في الـDemo يتم اعتماد التوثيق فورًا لاختبار الـflow. في الإنتاج يتحول إلى Pending حتى مراجعة الإدارة.'),
+      ])),
+    );
+  }
+
+  Future<void> _submit() async {
+    await context.read<AlkhairCubit>().submitHelperVerification(vehicleType: vehicle, vehicleLabel: vehicle == 'توصيل طلبات/دواء فقط' ? 'طلبات/دواء فقط' : vehicleLabel.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم اعتماد بيانات المساعدة في الـDemo.')));
+    Navigator.pop(context);
+  }
+}
+
+class SavedPlacesScreen extends StatelessWidget {
+  const SavedPlacesScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final places = context.watch<AlkhairCubit>().state.savedPlaces;
     return Scaffold(
       appBar: AppBar(title: const Text('الأماكن المحفوظة')),
-      body: PageContainer(
-        child: ListView(
-          children: [
-            ...places.map(
-              (p) => Padding(
-                padding: const EdgeInsets.only(bottom: 9),
-                child: Card(
-                  child: ListTile(
-                    leading: Icon(p.$3, color: AppColors.primary),
-                    title: Text(p.$1),
-                    subtitle: Text(p.$2),
-                    trailing: IconButton(
-                      onPressed: () => setState(() => places.remove(p)),
-                      icon: const Icon(Icons.delete_outline_rounded),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => setState(
-                () => places.add(
-                  ('مكان جديد', 'حدد العنوان عند ربط الخرائط', Icons.place_outlined),
-                ),
-              ),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('إضافة مكان'),
-            ),
-          ],
-        ),
-      ),
+      body: PageContainer(child: ListView(children: [
+        if (places.isEmpty) const EmptyState(icon: Icons.place_outlined, title: 'مفيش أماكن محفوظة', subtitle: 'احفظ المنزل أو العمل لتسريع تحديد المشوار.')
+        else ...places.map((p) => Padding(padding: const EdgeInsets.only(bottom: 9), child: Card(child: ListTile(
+          leading: Icon(p.iconKey == 'home' ? Icons.home_outlined : p.iconKey == 'work' ? Icons.work_outline_rounded : Icons.place_outlined, color: AppColors.primary),
+          title: Text(p.title), subtitle: Text(p.place.address),
+          trailing: IconButton(onPressed: () => context.read<AlkhairCubit>().deleteSavedPlace(p.id), icon: const Icon(Icons.delete_outline_rounded)),
+        )))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.add_rounded), label: const Text('إضافة مكان')),
+      ])),
     );
+  }
+
+  Future<void> _add(BuildContext context) async {
+    final selected = await Navigator.push<PlaceRef>(context, MaterialPageRoute(builder: (_) => const PlacePickerScreen(title: 'حدد المكان')));
+    if (selected == null || !context.mounted) return;
+    final title = await showDialog<String>(context: context, builder: (dialogContext) {
+      final c = TextEditingController();
+      return AlertDialog(title: const Text('اسم المكان'), content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'مثال: المنزل أو العمل')), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, c.text.trim()), child: const Text('حفظ'))]);
+    });
+    if (title == null || title.isEmpty || !context.mounted) return;
+    await context.read<AlkhairCubit>().savePlace(SavedPlace(id: 'SP-${DateTime.now().millisecondsSinceEpoch}', title: title, place: selected));
   }
 }
 
 class NotificationSettingsScreen extends StatelessWidget {
   const NotificationSettingsScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AlkhairCubit>().state;
-    final c = context.read<AlkhairCubit>();
+  @override Widget build(BuildContext context) {
+    final s = context.watch<AlkhairCubit>().state; final c = context.read<AlkhairCubit>();
     return Scaffold(appBar: AppBar(title: const Text('إعدادات الإشعارات')), body: PageContainer(child: ListView(children: [
       SwitchListTile.adaptive(value: s.pushEnabled, onChanged: c.setPush, title: const Text('السماح بالإشعارات'), subtitle: const Text('Push Notifications على الجهاز')),
       const Divider(),
       SwitchListTile.adaptive(value: s.tripAlerts, onChanged: s.pushEnabled ? c.setTripAlerts : null, title: const Text('تحديثات المشوار'), subtitle: const Text('قبول الطلب، الوصول، بدء وانتهاء المشوار')),
-      SwitchListTile.adaptive(value: s.communityAlerts, onChanged: s.pushEnabled ? c.setCommunityAlerts : null, title: const Text('فرص الخير في سكتك'), subtitle: const Text('تنبيهات للمسارات الحالية والجداول الثابتة اللي أنت مفعّلها')),
-      const SizedBox(height: 12),
-      _info(context, 'عند الربط الحقيقي: Firebase Cloud Messaging أو OneSignal → Device token → Backend → Topics/targeted notifications. سجل الإشعارات داخل التطبيق منفصل عن Push.'),
+      SwitchListTile.adaptive(value: s.communityAlerts, onChanged: s.pushEnabled ? c.setCommunityAlerts : null, title: const Text('فرص الخير في سكتك'), subtitle: const Text('تنبيهات للمسارات الحالية والجداول الثابتة المفعلة')),
+      const SizedBox(height: 12), _info(context, 'Firebase/Push الحقيقي يتربط لاحقًا؛ سجل الإشعارات داخل التطبيق شغال من الـRepository.'),
     ])));
   }
 }
 
 class AccessibilityScreen extends StatelessWidget {
   const AccessibilityScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AlkhairCubit>().state;
-    final c = context.read<AlkhairCubit>();
+  @override Widget build(BuildContext context) {
+    final s = context.watch<AlkhairCubit>().state; final c = context.read<AlkhairCubit>();
     return Scaffold(appBar: AppBar(title: const Text('سهولة الاستخدام')), body: PageContainer(child: ListView(children: [
       SwitchListTile.adaptive(value: s.largeText, onChanged: c.setLargeText, title: const Text('نص وأزرار أكبر'), subtitle: const Text('وضع مناسب لمن يفضل عناصر أوضح')),
       const Divider(),
-      const ListTile(leading: Icon(Icons.contrast_rounded, color: AppColors.primary), title: Text('تباين واضح'), subtitle: Text('الواجهة مصممة بألوان واضحة وخلفيات هادئة'), trailing: Icon(Icons.check_circle_rounded, color: AppColors.success)),
-      const ListTile(leading: Icon(Icons.touch_app_outlined, color: AppColors.primary), title: Text('مساحات لمس كبيرة'), subtitle: Text('الأزرار الأساسية بارتفاع مناسب للاستخدام السهل'), trailing: Icon(Icons.check_circle_rounded, color: AppColors.success)),
-      const ListTile(leading: Icon(Icons.record_voice_over_outlined, color: AppColors.primary), title: Text('قارئ الشاشة'), subtitle: Text('يتم إضافة Semantic labels لكل العناصر قبل الإنتاج'), trailing: Icon(Icons.schedule_rounded, color: AppColors.warm)),
+      const ListTile(leading: Icon(Icons.contrast_rounded, color: AppColors.primary), title: Text('تباين واضح'), trailing: Icon(Icons.check_circle_rounded, color: AppColors.success)),
+      const ListTile(leading: Icon(Icons.touch_app_outlined, color: AppColors.primary), title: Text('مساحات لمس كبيرة'), trailing: Icon(Icons.check_circle_rounded, color: AppColors.success)),
     ])));
   }
 }
 
-class PrivacySecurityScreen extends StatelessWidget {
-  const PrivacySecurityScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('الخصوصية والأمان')), body: PageContainer(child: ListView(children: [
-    _info(context, 'المبدأ: أقل قدر ممكن من البيانات يظهر للطرف الآخر، وتفاصيل الاتصال تُفتح فقط بعد قبول الطلب حسب الحاجة.'),
+class HelpSupportScreen extends StatelessWidget {
+  const HelpSupportScreen({super.key});
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('المساعدة والدعم')), body: PageContainer(child: ListView(children: [
+    _info(context, 'لو المشكلة مرتبطة بمشوار نشط، استخدم «إبلاغ عن مشكلة» من شاشة الرحلة عشان البلاغ يرتبط بالمشوار.'),
+    const SizedBox(height: 16),
+    ...const [('إزاي أطلب مساعدة؟', 'حدد المشوار والموعد وسبب الاحتياج المختصر ثم انشر الطلب.'), ('إزاي أساعد حد؟', 'حوّل إلى «قدّم مساعدة»، حدّد مسارك وشوف المطابقات المناسبة.'), ('هل الخدمة إسعاف؟', 'لا. الحالات الطبية الطارئة تستخدم خدمات الطوارئ الرسمية.'), ('هل لازم أدفع؟', 'المنتج الحالي قائم على المساعدة التطوعية.')].map((e) => ExpansionTile(title: Text(e.$1), children: [Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 14), child: Align(alignment: Alignment.centerRight, child: Text(e.$2, style: Theme.of(context).textTheme.bodySmall)))])),
     const SizedBox(height: 14),
-    _simpleTile(context, Icons.devices_outlined, 'الأجهزة والجلسات', 'مراجعة الأجهزة المسجل عليها الحساب'),
-    _simpleTile(context, Icons.location_searching_outlined, 'صلاحية الموقع', 'أثناء استخدام التطبيق فقط'),
-    _simpleTile(context, Icons.block_outlined, 'الحسابات المحظورة', 'إدارة المستخدمين المحظورين'),
-    _simpleTile(context, Icons.download_outlined, 'تنزيل نسخة من بياناتي', 'طلب نسخة من بيانات الحساب'),
-    _simpleTile(context, Icons.delete_outline_rounded, 'حذف بياناتي', 'طلب حذف وفق السياسة'),
+    FilledButton.icon(onPressed: () => _supportTicket(context), icon: const Icon(Icons.support_agent_rounded), label: const Text('راسل الدعم')),
   ])));
 }
 
-class HelpSupportScreen extends StatelessWidget {
-  const HelpSupportScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('المساعدة والدعم')), body: PageContainer(child: ListView(children: [
-    _info(context, 'لو عندك مشكلة مرتبطة بمشوار نشط، استخدم زر «أمان / إبلاغ» من شاشة الرحلة عشان نربط البلاغ بالرحلة مباشرة.'),
-    const SizedBox(height: 16),
-    ...const [('إزاي أطلب مساعدة؟', 'حدد المشوار والموعد وسبب الاحتياج المختصر ثم انشر الطلب.'), ('إزاي أساعد حد؟', 'حوّل وضع الحساب إلى «أقدر أساعد»، حدّد مسارك وشوف الطلبات المناسبة.'), ('هل الخدمة إسعاف؟', 'لا. الحالات الطبية الطارئة يجب استخدام خدمات الطوارئ الرسمية.'), ('هل لازم أدفع؟', 'النسخة الحالية مبنية على المساعدة التطوعية. أي دعم وقود مستقبلي سيظهر بوضوح قبل الرحلة.')].map((e) => ExpansionTile(title: Text(e.$1), children: [Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 14), child: Align(alignment: Alignment.centerRight, child: Text(e.$2, style: Theme.of(context).textTheme.bodySmall)))])),
-    const SizedBox(height: 14),
-    FilledButton.icon(onPressed: () => _contact(context), icon: const Icon(Icons.support_agent_rounded), label: const Text('تواصل مع الدعم')),
-  ])));
+Future<void> _supportTicket(BuildContext context) async {
+  final subject = TextEditingController(); final message = TextEditingController();
+  final send = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+    title: const Text('رسالة للدعم'),
+    content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: subject, decoration: const InputDecoration(labelText: 'الموضوع')), const SizedBox(height: 10), TextField(controller: message, maxLines: 3, decoration: const InputDecoration(labelText: 'الرسالة'))]),
+    actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إرسال'))],
+  ));
+  if (send == true && context.mounted) {
+    await context.read<AlkhairCubit>().submitSupportTicket(subject: subject.text.trim().isEmpty ? 'دعم عام' : subject.text.trim(), message: message.text.trim());
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال رسالة الدعم.')));
+  }
+  subject.dispose(); message.dispose();
 }
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('عن فيك الخير')), body: PageContainer(child: ListView(children: [
-    const Center(child: AlkhairLogo(size: 82)),
-    const SizedBox(height: 24),
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('عن فيك الخير')), body: PageContainer(child: ListView(children: [
+    const Center(child: AlkhairLogo(size: 82)), const SizedBox(height: 24),
     Text('فكرة بسيطة: لو حد محتاج مشوار ضروري، وحد تاني ماشي في اتجاه مناسب، نخلي الخير أسهل بينهم.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
     const SizedBox(height: 20),
     _value(context, Icons.favorite_outline_rounded, 'كرامة المستخدم', 'لا نطلب من الشخص يثبت فقره أو مرضه أمام الناس.'),
-    _value(context, Icons.shield_outlined, 'الأمان والثقة', 'التوثيق والبلاغات ومشاركة حالة الرحلة جزء أساسي من المنتج.'),
-    _value(context, Icons.route_outlined, 'المساعدة في السكة', 'الهدف تقليل العبء على المتطوع عبر مطابقة الحالات القريبة من مساره.'),
+    _value(context, Icons.route_outlined, 'المساعدة في السكة', 'المطابقة تعتمد على الطريق والوقت والملاءمة، وليس مجرد القرب.'),
     _value(context, Icons.medical_services_outlined, 'ليس نقلًا طبيًا', 'التطبيق لا يحل محل الإسعاف أو خدمات الرعاية الطبية المتخصصة.'),
   ])));
 }
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
-  @override
-  Widget build(BuildContext context) => const _LegalPage(title: 'الشروط والأحكام', intro: 'نص Demo تمهيدي يحتاج مراجعة قانونية قبل الإطلاق.', sections: [('طبيعة الخدمة', 'فيك الخير منصة لتسهيل المساعدة التطوعية في المشاوير، وليست خدمة إسعاف أو نقل طبي متخصص.'), ('سلوك المستخدمين', 'يجب تقديم بيانات صحيحة، الالتزام بالمواعيد قدر الإمكان، واحترام الطرف الآخر وعدم استخدام المنصة لأي غرض غير مشروع.'), ('السلامة', 'يحق للطرفين إلغاء المشاركة عند وجود مخاوف سلامة، مع استخدام قنوات البلاغ الرسمية داخل التطبيق.'), ('المسؤولية', 'يجب صياغة حدود المسؤولية والتغطية التأمينية وشروط المتطوعين وفق القانون المحلي قبل الإنتاج.')]);
-}
-
-class PrivacyPolicyScreen extends StatelessWidget {
-  const PrivacyPolicyScreen({super.key});
-  @override
-  Widget build(BuildContext context) => const _LegalPage(title: 'سياسة الخصوصية', intro: 'صياغة Demo لتوضيح هيكل البيانات، وليست سياسة قانونية نهائية.', sections: [('البيانات الأساسية', 'الاسم، رقم الهاتف، المدينة، وبيانات التوثيق عند الحاجة.'), ('بيانات الموقع', 'تُستخدم لمطابقة المسارات وتنفيذ المشوار، ويجب تحديد مدة الاحتفاظ بها في النسخة النهائية.'), ('بيانات حساسة', 'لا نطلب تقريرًا طبيًا أو تشخيصًا تفصيليًا كشرط للطلب. أي توثيق اختياري مستقبلي للحالات المتكررة يكون للإدارة فقط وبأقل قدر ممكن من البيانات.'), ('المشاركة', 'لا تظهر بيانات الاتصال الكاملة للأطراف قبل الوصول لمرحلة تستلزم ذلك، ولا تُباع بيانات المستخدمين.'), ('حقوق المستخدم', 'يتم توفير طلب تصحيح البيانات وتنزيلها وحذف الحساب وفق المتطلبات القانونية.')]);
+  @override Widget build(BuildContext context) => const _LegalPage(title: 'الشروط والأحكام', intro: 'نص Demo تمهيدي يحتاج مراجعة قانونية قبل الإطلاق.', sections: [('طبيعة الخدمة', 'فيك الخير منصة لتسهيل المساعدة التطوعية في المشاوير، وليست خدمة إسعاف أو نقل طبي متخصص.'), ('سلوك المستخدمين', 'يجب تقديم بيانات صحيحة واحترام الطرف الآخر وعدم استخدام المنصة لأي غرض غير مشروع.'), ('السلامة', 'يحق للطرفين إلغاء المشاركة عند وجود مخاوف سلامة واستخدام قنوات البلاغ داخل التطبيق.'), ('المسؤولية', 'تحتاج حدود المسؤولية والتغطية التأمينية وشروط المتطوعين لمراجعة قانونية قبل الإنتاج.')]);
 }
 
 class _LegalPage extends StatelessWidget {
-  final String title;
-  final String intro;
-  final List<(String, String)> sections;
+  final String title; final String intro; final List<(String, String)> sections;
   const _LegalPage({required this.title, required this.intro, required this.sections});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)), body: PageContainer(child: ListView(children: [
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)), body: PageContainer(child: ListView(children: [
     _info(context, intro), const SizedBox(height: 16),
     ...sections.map((s) => Padding(padding: const EdgeInsets.only(bottom: 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.$1, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 4), Text(s.$2, style: Theme.of(context).textTheme.bodySmall)]))),
   ])));
 }
 
 Widget _info(BuildContext context, String text) => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20), const SizedBox(width: 9), Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall))]));
-Widget _simpleTile(BuildContext context, IconData icon, String title, String subtitle) => Card(child: ListTile(onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title - Demo'))), leading: Icon(icon, color: AppColors.primary), title: Text(title), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_left_rounded)));
 Widget _value(BuildContext context, IconData icon, String title, String body) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: AppColors.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 3), Text(body, style: Theme.of(context).textTheme.bodySmall)]))]))));
-void _contact(BuildContext context) => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), child: Column(mainAxisSize: MainAxisSize.min, children: [ListTile(leading: const Icon(Icons.chat_outlined, color: AppColors.primary), title: const Text('محادثة الدعم'), subtitle: const Text('تحتاج API/Chat service')), ListTile(leading: const Icon(Icons.phone_outlined, color: AppColors.primary), title: const Text('اتصال بالدعم'), subtitle: const Text('يتم ضبط الرقم من إعدادات الـBackend')), ListTile(leading: const Icon(Icons.email_outlined, color: AppColors.primary), title: const Text('البريد الإلكتروني'), subtitle: const Text('يتم ضبطه من إعدادات النظام'))])));

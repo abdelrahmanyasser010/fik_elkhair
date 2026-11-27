@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'helper_schedules_screen.dart';
 import 'settings_screens.dart';
+import 'auth_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -58,22 +59,21 @@ class MoreScreen extends StatelessWidget {
         const SectionHeader(title: 'الإعدادات'),
         _tile(context, Icons.notifications_outlined, 'الإشعارات', state.pushEnabled ? 'مفعّلة' : 'متوقفة', () => _push(context, const NotificationSettingsScreen())),
         _tile(context, Icons.accessibility_new_rounded, 'سهولة الاستخدام', state.largeText ? 'خط أكبر مفعّل' : 'الحجم الافتراضي', () => _push(context, const AccessibilityScreen())),
-        _tile(context, Icons.lock_outline_rounded, 'الخصوصية والأمان', 'الموقع والبيانات والحسابات المحظورة', () => _push(context, const PrivacySecurityScreen())),
         const SizedBox(height: 18),
         const SectionHeader(title: 'الدعم والمعلومات'),
         _tile(context, Icons.support_agent_rounded, 'المساعدة والدعم', 'أسئلة شائعة وتواصل معنا', () => _push(context, const HelpSupportScreen())),
         _tile(context, Icons.info_outline_rounded, 'عن فيك الخير', 'الفكرة وطريقة عمل المنصة', () => _push(context, const AboutScreen())),
         _tile(context, Icons.description_outlined, 'الشروط والأحكام', 'قواعد استخدام الخدمة', () => _push(context, const TermsScreen())),
-        _tile(context, Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك', () => _push(context, const PrivacyPolicyScreen())),
         const SizedBox(height: 14),
         OutlinedButton.icon(onPressed: () => _logout(context), icon: const Icon(Icons.logout_rounded), label: const Text('تسجيل الخروج')),
         const SizedBox(height: 8),
-        Text('نسخة Demo • API Ready • v2.0.0', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+        Text('نسخة تجريبية • Domain Ready • v5.0.0', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
   }
 
   Widget _tile(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
     child: ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -85,7 +85,7 @@ class MoreScreen extends StatelessWidget {
   );
 
   void _push(BuildContext context, Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-  void _logout(BuildContext context) => showDialog(context: context, builder: (_) => AlertDialog(title: const Text('تسجيل الخروج؟'), content: const Text('في نسخة الـDemo لن يتم حذف أي بيانات.'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context), child: const Text('خروج تجريبي'))]));
+  void _logout(BuildContext context) => showDialog(context: context, builder: (dialogContext) => AlertDialog(title: const Text('تسجيل الخروج؟'), content: const Text('هيتم إنهاء الجلسة على الجهاز فقط، وبيانات الحساب تفضل محفوظة في الـBackend عند الربط.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { Navigator.pop(dialogContext); await context.read<AlkhairCubit>().logout(); if (!context.mounted) return; Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false); }, child: const Text('خروج'))]));
 }
 
 class _ModeCard extends StatelessWidget {
@@ -99,18 +99,18 @@ class _ModeCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('عايز تعمل إيه دلوقتي؟', style: Theme.of(context).textTheme.titleMedium),
+        Text('استخدم حسابك بالطريقة اللي تناسبك', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
         SegmentedButton<UserMode>(
           segments: const [
-            ButtonSegment(value: UserMode.requester, icon: Icon(Icons.front_hand_outlined), label: Text('محتاج مساعدة')),
-            ButtonSegment(value: UserMode.helper, icon: Icon(Icons.volunteer_activism_outlined), label: Text('أقدر أساعد')),
+            ButtonSegment(value: UserMode.requester, icon: Icon(Icons.front_hand_outlined), label: Text('اطلب مساعدة')),
+            ButtonSegment(value: UserMode.helper, icon: Icon(Icons.volunteer_activism_outlined), label: Text('قدّم مساعدة')),
           ],
           selected: {state.mode},
           onSelectionChanged: (v) => onMode(v.first),
         ),
         const SizedBox(height: 8),
-        Text('نفس الحساب يقدر يطلب أو يساعد. مفيش تصنيف دائم للمستخدم.', style: Theme.of(context).textTheme.bodySmall),
+        Text('الحساب واحد: تقدر تطلب مساعدة أو تقدّم مساعدة في أي وقت، من غير حسابين منفصلين.', style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
   }

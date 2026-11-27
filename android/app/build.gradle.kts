@@ -9,12 +9,15 @@ plugins {
 
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
+val isReleaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
-    namespace = "com.fialkhair.app"
+    namespace = "com.feekalkhair.app"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
     compileOptions {
@@ -28,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fialkhair.app"
+        applicationId = "com.feekalkhair.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode
