@@ -5,6 +5,7 @@ import '../../../../core/constants/egypt_governorates.dart';
 import '../../../../core/storage/local_session_store.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/custom_dropdown_picker.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'role_choice_screen.dart';
@@ -50,18 +51,21 @@ class _AuthScreenState extends State<AuthScreen> {
           if (step == 2) ...[
             TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline_rounded))),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: governorate,
-              decoration: const InputDecoration(labelText: 'المحافظة', prefixIcon: Icon(Icons.location_city_rounded)),
-              items: EgyptGovernorates.all.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-              onChanged: (v) => setState(() => governorate = v ?? governorate),
+            AppDropdownPicker<String>(
+              label: 'المحافظة',
+              value: governorate,
+              prefixIcon: Icons.location_city_rounded,
+              enableSearch: true,
+              items: EgyptGovernorates.all.map((g) => DropdownOption(value: g, label: g)).toList(),
+              onChanged: (v) => setState(() => governorate = v),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<UserGender>(
-              initialValue: gender,
-              decoration: const InputDecoration(labelText: 'النوع - اختياري', prefixIcon: Icon(Icons.person_outline_rounded)),
-              items: UserGender.values.map((g) => DropdownMenuItem(value: g, child: Text(g.label))).toList(),
-              onChanged: (v) => setState(() => gender = v ?? gender),
+            AppDropdownPicker<UserGender>(
+              label: 'النوع - اختياري',
+              value: gender,
+              prefixIcon: Icons.person_outline_rounded,
+              items: UserGender.values.map((g) => DropdownOption(value: g, label: g.label)).toList(),
+              onChanged: (v) => setState(() => gender = v),
             ),
             const SizedBox(height: 6),
             Text('نستخدمه فقط لتطبيق تفضيل «سيدات فقط» لو اخترته في الطلبات.', style: Theme.of(context).textTheme.bodySmall),

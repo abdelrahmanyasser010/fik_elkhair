@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../constants/map_constants.dart';
 import '../theme/app_colors.dart';
 
 class PageContainer extends StatelessWidget {
@@ -176,6 +179,10 @@ class RouteMapPreview extends StatelessWidget {
   final String destination;
   final String? badge;
   final bool showRoute;
+  final double? originLat;
+  final double? originLng;
+  final double? destinationLat;
+  final double? destinationLng;
 
   const RouteMapPreview({
     super.key,
@@ -183,10 +190,129 @@ class RouteMapPreview extends StatelessWidget {
     required this.destination,
     this.badge,
     this.showRoute = true,
+    this.originLat,
+    this.originLng,
+    this.destinationLat,
+    this.destinationLng,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasOrigin = originLat != null && originLng != null;
+    final hasDest = destinationLat != null && destinationLng != null;
+
+    if (hasOrigin) {
+      final originPoint = LatLng(originLat!, originLng!);
+      final destPoint = hasDest ? LatLng(destinationLat!, destinationLng!) : null;
+      final center = destPoint != null
+          ? LatLng((originPoint.latitude + destPoint.latitude) / 2, (originPoint.longitude + destPoint.longitude) / 2)
+          : originPoint;
+
+      return Container(
+        height: 205,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Stack(
+          children: [
+            FlutterMap(
+              options: MapOptions(
+                initialCenter: center,
+                initialZoom: hasDest ? 12.0 : 14.0,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.none,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: MapConstants.tileUrlTemplate,
+                  userAgentPackageName: 'com.feekalkhair.app',
+                  maxZoom: 19,
+                ),
+                if (destPoint != null && showRoute)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: [originPoint, destPoint],
+                        strokeWidth: 4,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: originPoint,
+                      width: 32,
+                      height: 32,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                        ),
+                        child: const Icon(Icons.my_location_rounded, color: Colors.white, size: 16),
+                      ),
+                    ),
+                    if (destPoint != null)
+                      Marker(
+                        point: destPoint,
+                        width: 32,
+                        height: 32,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7B955),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                          ),
+                          child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 18),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              right: 12,
+              left: 12,
+              bottom: 11,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .96),
+                  borderRadius: BorderRadius.circular(13),
+                  boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$origin  ←  $destination',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.ink),
+                      ),
+                    ),
+                    if (badge != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        badge!,
+                        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       height: 205,
       clipBehavior: Clip.antiAlias,

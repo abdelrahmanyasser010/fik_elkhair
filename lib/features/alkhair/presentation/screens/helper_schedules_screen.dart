@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/custom_date_time_picker.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'place_picker_screen.dart';
@@ -23,7 +24,17 @@ class HelperSchedulesScreen extends StatelessWidget {
           ...state.helperSchedules.map((plan) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [Expanded(child: Text(plan.title, style: Theme.of(context).textTheme.titleMedium)), Switch.adaptive(value: plan.enabled, onChanged: (v) => context.read<AlkhairCubit>().toggleHelperSchedule(plan.id, v))]),
             const SizedBox(height: 8), _line(context, Icons.my_location_rounded, plan.pickup), const SizedBox(height: 7), _line(context, Icons.location_on_outlined, plan.destination),
-            const SizedBox(height: 11), RouteMapPreview(origin: plan.pickup, destination: plan.destination, badge: 'جدول ثابت'), const Divider(height: 22),
+            const SizedBox(height: 11),
+            RouteMapPreview(
+              origin: plan.pickup,
+              destination: plan.destination,
+              originLat: plan.pickupPlace.lat,
+              originLng: plan.pickupPlace.lng,
+              destinationLat: plan.destinationPlace.lat,
+              destinationLng: plan.destinationPlace.lng,
+              badge: 'جدول ثابت',
+            ),
+            const Divider(height: 22),
             Wrap(spacing: 7, runSpacing: 7, children: [InfoPill(icon: Icons.schedule_rounded, text: _time(plan.departureAt)), if (plan.flexibleWindowMinutes > 0) InfoPill(icon: Icons.timelapse_rounded, text: '± ${plan.flexibleWindowMinutes} د'), InfoPill(icon: Icons.calendar_today_outlined, text: plan.daysLabel), InfoPill(icon: Icons.add_road_rounded, text: 'حتى ${plan.maxDetourMinutes} د')]),
             const SizedBox(height: 8), Text(plan.enabled ? 'التنبيهات مفعلة لهذا الطريق. لن يتم قبول أي حالة تلقائيًا.' : 'الجدول متوقف مؤقتًا.', style: Theme.of(context).textTheme.bodySmall),
           ]))))),
@@ -65,7 +76,16 @@ class _AddHelperScheduleScreenState extends State<AddHelperScheduleScreen> {
       const SizedBox(height: 9),
       PlacePickerTile(label: 'إلى', value: destinationPlace?.label ?? 'حدد الوجهة', icon: Icons.location_on_outlined, selected: destinationPlace != null, onTap: () => _pickPlace(isPickup: false)),
       const SizedBox(height: 12),
-      RouteMapPreview(origin: pickupPlace.label, destination: destinationPlace?.label ?? 'حدد الوجهة', badge: 'المسار المتكرر', showRoute: destinationPlace != null),
+      RouteMapPreview(
+        origin: pickupPlace.label,
+        destination: destinationPlace?.label ?? 'حدد الوجهة',
+        originLat: pickupPlace.lat,
+        originLng: pickupPlace.lng,
+        destinationLat: destinationPlace?.lat,
+        destinationLng: destinationPlace?.lng,
+        badge: 'المسار المتكرر',
+        showRoute: destinationPlace != null,
+      ),
       const SizedBox(height: 12),
       Card(child: ListTile(onTap: _pickTime, leading: const Icon(Icons.schedule_rounded, color: AppColors.primary), title: const Text('وقت التحرك'), subtitle: Text(time.format(context)), trailing: const Icon(Icons.edit_rounded))),
       const SizedBox(height: 16),
@@ -89,7 +109,18 @@ class _AddHelperScheduleScreenState extends State<AddHelperScheduleScreen> {
     if (selected == null || !mounted) return;
     setState(() { if (isPickup) { pickupPlace = selected; } else { destinationPlace = selected; } });
   }
-  Future<void> _pickTime() async { final picked = await showTimePicker(context: context, initialTime: time); if (picked != null) setState(() => time = picked); }
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final initial = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+    final picked = await showAppDateTimePicker(
+      context: context,
+      initialDateTime: initial,
+      title: 'وقت التحرك المعتاد',
+    );
+    if (picked != null && mounted) {
+      setState(() => time = TimeOfDay(hour: picked.hour, minute: picked.minute));
+    }
+  }
   Future<void> _save() async {
     final destination = destinationPlace;
     if (destination == null) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حدد وجهة الجدول الأول'))); return; }

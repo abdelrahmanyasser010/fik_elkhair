@@ -6,9 +6,10 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'helper_home_screen.dart';
+import 'helper_schedules_screen.dart';
 import 'more_screen.dart';
-import 'notifications_screen.dart';
 import 'requester_home_screen.dart';
+import 'settings_screens.dart';
 import 'trips_screen.dart';
 
 class MainShell extends StatelessWidget {
@@ -51,10 +52,12 @@ class MainShell extends StatelessWidget {
       );
     }
 
+    final isRequester = state.mode == UserMode.requester;
+
     final pages = <Widget>[
-      state.mode == UserMode.requester ? const RequesterHomeScreen() : const HelperHomeScreen(),
+      isRequester ? const RequesterHomeScreen() : const HelperHomeScreen(),
       const TripsScreen(),
-      const NotificationsScreen(),
+      isRequester ? const SavedPlacesScreen() : const HelperSchedulesScreen(),
       const MoreScreen(),
     ];
 
@@ -64,21 +67,29 @@ class MainShell extends StatelessWidget {
         selectedIndex: state.navIndex,
         onDestinationSelected: cubit.setNav,
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-          NavigationDestination(
-            icon: Icon(state.mode == UserMode.requester ? Icons.route_outlined : Icons.volunteer_activism_outlined),
-            selectedIcon: Icon(state.mode == UserMode.requester ? Icons.route_rounded : Icons.volunteer_activism_rounded),
-            label: state.mode == UserMode.requester ? 'طلباتي' : 'مساعداتي',
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'الرئيسية',
           ),
           NavigationDestination(
-            icon: Badge(isLabelVisible: state.unreadCount > 0, label: Text('${state.unreadCount}'), child: const Icon(Icons.notifications_none_rounded)),
-            selectedIcon: const Icon(Icons.notifications_rounded),
-            label: 'الإشعارات',
+            icon: Icon(isRequester ? Icons.route_outlined : Icons.volunteer_activism_outlined),
+            selectedIcon: Icon(isRequester ? Icons.route_rounded : Icons.volunteer_activism_rounded),
+            label: isRequester ? 'طلباتي' : 'مساعداتي',
           ),
-          const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'المزيد'),
+          NavigationDestination(
+            icon: Icon(isRequester ? Icons.bookmark_border_rounded : Icons.calendar_month_outlined),
+            selectedIcon: Icon(isRequester ? Icons.bookmark_rounded : Icons.calendar_month_rounded),
+            label: isRequester ? 'أماكني' : 'جداولي',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
+            label: 'المزيد',
+          ),
         ],
       ),
-      floatingActionButton: state.mode == UserMode.requester && state.navIndex == 0
+      floatingActionButton: isRequester && state.navIndex == 0
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,

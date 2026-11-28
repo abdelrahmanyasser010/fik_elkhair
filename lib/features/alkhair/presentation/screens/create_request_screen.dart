@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/custom_date_time_picker.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'place_picker_screen.dart';
@@ -134,6 +135,10 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
         RouteMapPreview(
           origin: pickupPlace.label,
           destination: destinationPlace?.label ?? 'حدد الوجهة',
+          originLat: pickupPlace.lat,
+          originLng: pickupPlace.lng,
+          destinationLat: destinationPlace?.lat,
+          destinationLng: destinationPlace?.lng,
           badge: destinationPlace == null ? 'اختر الوجهة' : 'المسار',
           showRoute: destinationPlace != null,
         ),
@@ -348,21 +353,18 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
 
   Future<void> _pickDateTime({required bool isReturn}) async {
     final initial = isReturn ? returnAt : scheduledAt;
-    final date = await showDatePicker(
+    final picked = await showAppDateTimePicker(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDate: initial,
+      initialDateTime: initial,
+      title: isReturn ? 'اختر موعد العودة' : 'اختر موعد الذهاب',
+      firstDate: isReturn ? scheduledAt : DateTime.now(),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
-    if (time == null) return;
-    final value = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (picked == null || !mounted) return;
     setState(() {
       if (isReturn) {
-        returnAt = value.isAfter(scheduledAt) ? value : scheduledAt.add(const Duration(hours: 2));
+        returnAt = picked.isAfter(scheduledAt) ? picked : scheduledAt.add(const Duration(hours: 2));
       } else {
-        scheduledAt = value;
+        scheduledAt = picked;
         if (!returnAt.isAfter(scheduledAt)) returnAt = scheduledAt.add(const Duration(hours: 2));
       }
     });

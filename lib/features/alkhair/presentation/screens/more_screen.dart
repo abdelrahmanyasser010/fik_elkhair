@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'helper_schedules_screen.dart';
+import 'notifications_screen.dart';
 import 'settings_screens.dart';
 import 'auth_screen.dart';
 
@@ -57,7 +58,8 @@ class MoreScreen extends StatelessWidget {
           const SizedBox(height: 18),
         ],
         const SectionHeader(title: 'الإعدادات'),
-        _tile(context, Icons.notifications_outlined, 'الإشعارات', state.pushEnabled ? 'مفعّلة' : 'متوقفة', () => _push(context, const NotificationSettingsScreen())),
+        _tile(context, Icons.notifications_active_outlined, 'مركز الإشعارات', state.unreadCount > 0 ? '${state.unreadCount} إشعار غير مقروء' : 'كل الإشعارات السابقة', () => _push(context, const NotificationsScreen())),
+        _tile(context, Icons.notifications_outlined, 'إعدادات التنبيهات', state.pushEnabled ? 'مفعّلة' : 'متوقفة', () => _push(context, const NotificationSettingsScreen())),
         _tile(context, Icons.accessibility_new_rounded, 'سهولة الاستخدام', state.largeText ? 'خط أكبر مفعّل' : 'الحجم الافتراضي', () => _push(context, const AccessibilityScreen())),
         const SizedBox(height: 18),
         const SectionHeader(title: 'الدعم والمعلومات'),

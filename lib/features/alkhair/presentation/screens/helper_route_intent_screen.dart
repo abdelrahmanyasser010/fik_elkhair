@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/custom_date_time_picker.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'place_picker_screen.dart';
@@ -59,6 +60,10 @@ class _HelperRouteIntentScreenState extends State<HelperRouteIntentScreen> {
           RouteMapPreview(
             origin: pickupPlace.label,
             destination: destinationPlace?.label ?? 'حدد وجهتك',
+            originLat: pickupPlace.lat,
+            originLng: pickupPlace.lng,
+            destinationLat: destinationPlace?.lat,
+            destinationLng: destinationPlace?.lng,
             badge: destinationPlace == null ? 'اختر الوجهة' : 'طريقك',
             showRoute: destinationPlace != null,
           ),
@@ -160,10 +165,14 @@ class _HelperRouteIntentScreenState extends State<HelperRouteIntentScreen> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(departureAt));
-    if (t == null) return;
-    final now = DateTime.now();
-    setState(() => departureAt = DateTime(now.year, now.month, now.day, t.hour, t.minute));
+    final picked = await showAppDateTimePicker(
+      context: context,
+      initialDateTime: departureAt,
+      title: 'هتتحرك إمتى؟',
+    );
+    if (picked != null && mounted) {
+      setState(() => departureAt = picked);
+    }
   }
 
   void _start() {

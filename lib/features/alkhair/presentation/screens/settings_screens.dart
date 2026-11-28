@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/egypt_governorates.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/custom_dropdown_picker.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'place_picker_screen.dart';
@@ -41,9 +42,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 11),
       TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف')),
       const SizedBox(height: 11),
-      DropdownButtonFormField<String>(initialValue: governorate, decoration: const InputDecoration(labelText: 'المحافظة'), items: EgyptGovernorates.all.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(), onChanged: (v) => setState(() => governorate = v ?? governorate)),
+      AppDropdownPicker<String>(
+        label: 'المحافظة',
+        value: governorate,
+        prefixIcon: Icons.location_city_rounded,
+        enableSearch: true,
+        items: EgyptGovernorates.all.map((g) => DropdownOption(value: g, label: g)).toList(),
+        onChanged: (v) => setState(() => governorate = v),
+      ),
       const SizedBox(height: 11),
-      DropdownButtonFormField<UserGender>(initialValue: gender, decoration: const InputDecoration(labelText: 'النوع - اختياري'), items: UserGender.values.map((g) => DropdownMenuItem(value: g, child: Text(g.label))).toList(), onChanged: (v) => setState(() => gender = v ?? gender)),
+      AppDropdownPicker<UserGender>(
+        label: 'النوع - اختياري',
+        value: gender,
+        prefixIcon: Icons.person_outline_rounded,
+        items: UserGender.values.map((g) => DropdownOption(value: g, label: g.label)).toList(),
+        onChanged: (v) => setState(() => gender = v),
+      ),
       const SizedBox(height: 6),
       Text('يُستخدم فقط لتطبيق تفضيل «سيدات فقط» عند المطابقة.', style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 18),
@@ -112,7 +126,17 @@ class _HelperProfileScreenState extends State<HelperProfileScreen> {
       body: PageContainer(child: ListView(children: [
         _info(context, peopleTransport ? 'لو هتوصل أشخاص، نحتاج هوية + رخصة قيادة + رخصة مركبة. المستندات للإدارة فقط.' : 'لو هتساعد في توصيل طلب/دواء فقط، نقل الأشخاص مش هيظهر لك ولا يحتاج بيانات مركبة.'),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(initialValue: vehicle, decoration: const InputDecoration(labelText: 'وسيلة المساعدة'), items: const ['سيارة', 'موتوسيكل', 'توصيل طلبات/دواء فقط'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => vehicle = v ?? vehicle)),
+        AppDropdownPicker<String>(
+          label: 'وسيلة المساعدة',
+          value: vehicle,
+          prefixIcon: Icons.directions_car_rounded,
+          items: const [
+            DropdownOption(value: 'سيارة', label: 'سيارة', icon: Icons.directions_car_rounded, subtitle: 'مناسب لنقل الأشخاص والطلبات'),
+            DropdownOption(value: 'موتوسيكل', label: 'موتوسيكل', icon: Icons.two_wheeler_rounded, subtitle: 'مناسب للطلبات والأفراد'),
+            DropdownOption(value: 'توصيل طلبات/دواء فقط', label: 'توصيل طلبات/دواء فقط', icon: Icons.local_shipping_rounded, subtitle: 'بدون نقل ركاب'),
+          ],
+          onChanged: (v) => setState(() => vehicle = v),
+        ),
         if (peopleTransport) ...[
           const SizedBox(height: 11),
           TextField(controller: vehicleLabel, decoration: const InputDecoration(labelText: 'نوع وموديل المركبة', hintText: 'مثال: هيونداي إلنترا 2017')),

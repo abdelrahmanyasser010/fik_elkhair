@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'create_request_screen.dart';
+import 'notifications_screen.dart';
 import 'request_status_screen.dart';
 
 class RequesterHomeScreen extends StatelessWidget {
@@ -26,7 +27,7 @@ class RequesterHomeScreen extends StatelessWidget {
             Container(width: 44, height: 44, decoration: const BoxDecoration(color: AppColors.mint, shape: BoxShape.circle), child: const Icon(Icons.person_rounded, color: AppColors.primary)),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('أهلًا ${profile?.name.split(' ').first ?? ''} 👋', style: Theme.of(context).textTheme.titleMedium), Text('محتاج حد يسهّل عليك مشوار؟', style: Theme.of(context).textTheme.bodySmall)])),
-            IconButton.filledTonal(onPressed: () => context.read<AlkhairCubit>().setNav(2), icon: Badge(isLabelVisible: state.unreadCount > 0, child: const Icon(Icons.notifications_none_rounded))),
+            IconButton.filledTonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())), icon: Badge(isLabelVisible: state.unreadCount > 0, child: const Icon(Icons.notifications_none_rounded))),
           ]),
           const SizedBox(height: 18),
           Container(

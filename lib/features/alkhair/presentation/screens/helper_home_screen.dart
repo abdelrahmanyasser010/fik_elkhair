@@ -8,6 +8,7 @@ import '../cubit/alkhair_cubit.dart';
 import 'helper_request_details_screen.dart';
 import 'helper_route_intent_screen.dart';
 import 'helper_schedules_screen.dart';
+import 'notifications_screen.dart';
 
 class HelperHomeScreen extends StatelessWidget {
   const HelperHomeScreen({super.key});
@@ -33,7 +34,7 @@ class HelperHomeScreen extends StatelessWidget {
               Text('أهلًا ${profile?.name.split(' ').first ?? ''} ❤️', style: Theme.of(context).textTheme.titleMedium),
               Text('${profile?.completedGoodTrips ?? 0} مشوار خير لحد دلوقتي', style: Theme.of(context).textTheme.bodySmall),
             ])),
-            IconButton.filledTonal(onPressed: () => cubit.setNav(2), icon: Badge(isLabelVisible: state.unreadCount > 0, child: const Icon(Icons.notifications_none_rounded))),
+            IconButton.filledTonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())), icon: Badge(isLabelVisible: state.unreadCount > 0, child: const Icon(Icons.notifications_none_rounded))),
           ]),
           const SizedBox(height: 16),
           if (profile != null && !profile.canTransportPeople)
