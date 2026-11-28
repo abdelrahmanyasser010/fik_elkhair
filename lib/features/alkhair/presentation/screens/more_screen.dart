@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/volunteer_setup_sheet.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'helper_schedules_screen.dart';
@@ -44,7 +45,24 @@ class MoreScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        _ModeCard(state: state, onMode: cubit.setMode),
+        _RoleSwitchCard(
+          state: state,
+          onSwitchToRequester: () {
+            cubit.setMode(UserMode.requester);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('تم التحويل لوضع طالب المساعدة 🤲')),
+            );
+          },
+          onSwitchToHelper: () async {
+            final ok = await showVolunteerSetupSheet(context);
+            if (ok == true && context.mounted) {
+              cubit.setMode(UserMode.helper);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('أهلاً بك في وضع المتطوع 🚗❤️')),
+              );
+            }
+          },
+        ),
         const SizedBox(height: 18),
         if (helperMode) ...[
           const SectionHeader(title: 'مساعدتي'),
@@ -90,30 +108,104 @@ class MoreScreen extends StatelessWidget {
   void _logout(BuildContext context) => showDialog(context: context, builder: (dialogContext) => AlertDialog(title: const Text('تسجيل الخروج؟'), content: const Text('هيتم إنهاء الجلسة على الجهاز فقط، وبيانات الحساب تفضل محفوظة في الـBackend عند الربط.'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')), FilledButton(onPressed: () async { Navigator.pop(dialogContext); await context.read<AlkhairCubit>().logout(); if (!context.mounted) return; Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false); }, child: const Text('خروج'))]));
 }
 
-class _ModeCard extends StatelessWidget {
+class _RoleSwitchCard extends StatelessWidget {
   final AlkhairState state;
-  final ValueChanged<UserMode> onMode;
-  const _ModeCard({required this.state, required this.onMode});
+  final VoidCallback onSwitchToRequester;
+  final VoidCallback onSwitchToHelper;
+
+  const _RoleSwitchCard({
+    required this.state,
+    required this.onSwitchToRequester,
+    required this.onSwitchToHelper,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isHelper = state.mode == UserMode.helper;
+
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('استخدم حسابك بالطريقة اللي تناسبك', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        SegmentedButton<UserMode>(
-          segments: const [
-            ButtonSegment(value: UserMode.requester, icon: Icon(Icons.front_hand_outlined), label: Text('اطلب مساعدة')),
-            ButtonSegment(value: UserMode.helper, icon: Icon(Icons.volunteer_activism_outlined), label: Text('قدّم مساعدة')),
-          ],
-          selected: {state.mode},
-          onSelectionChanged: (v) => onMode(v.first),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isHelper ? AppColors.mint.withValues(alpha: 0.6) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isHelper ? AppColors.primary.withValues(alpha: 0.3) : AppColors.border,
+          width: 1.2,
         ),
-        const SizedBox(height: 8),
-        Text('الحساب واحد: تقدر تطلب مساعدة أو تقدّم مساعدة في أي وقت، من غير حسابين منفصلين.', style: Theme.of(context).textTheme.bodySmall),
-      ]),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: isHelper ? AppColors.primary : AppColors.warm,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isHelper ? Icons.volunteer_activism_rounded : Icons.person_pin_circle_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isHelper ? 'وضعك الحالي: متطوع (تقديم مساعدة)' : 'وضعك الحالي: طالب مساعدة',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                    ),
+                    Text(
+                      isHelper
+                          ? 'تظهر لك مسارات المتطوعين وفرص الخير القريبة'
+                          : 'تظهر لك شاشات طلب المساعدة وتتبعها',
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isHelper
+                      ? 'محتاج مساعدة في مشوار لنفسك أو لحد من أهلك؟'
+                      : 'معاك عربية وعايز تساعد حد في سكتك؟',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  side: const BorderSide(color: AppColors.primary),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: isHelper ? onSwitchToRequester : onSwitchToHelper,
+                icon: Icon(
+                  isHelper ? Icons.front_hand_outlined : Icons.volunteer_activism_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                label: Text(
+                  isHelper ? 'التبديل للمستفيد' : 'التطوع بعربيتي',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppColors.primary),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

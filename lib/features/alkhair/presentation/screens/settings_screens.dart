@@ -27,7 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     name = TextEditingController(text: p?.name);
     phone = TextEditingController(text: p?.phone);
     governorate = p?.governorate ?? 'القاهرة';
-    gender = p?.gender ?? UserGender.unspecified;
+    gender = p?.gender ?? UserGender.male;
   }
 
   @override void dispose() { name.dispose(); phone.dispose(); super.dispose(); }
@@ -52,14 +52,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 11),
       AppDropdownPicker<UserGender>(
-        label: 'النوع - اختياري',
+        label: 'النوع (ذكر / أنثى)',
         value: gender,
         prefixIcon: Icons.person_outline_rounded,
         items: UserGender.values.map((g) => DropdownOption(value: g, label: g.label)).toList(),
         onChanged: (v) => setState(() => gender = v),
       ),
       const SizedBox(height: 6),
-      Text('يُستخدم فقط لتطبيق تفضيل «سيدات فقط» عند المطابقة.', style: Theme.of(context).textTheme.bodySmall),
+      Text('مطلوب لتطبيق تفضيل «سيدات فقط» وضمان خصوصية وأمان المشاوير.', style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 18),
       FilledButton(onPressed: _save, child: const Text('حفظ التعديلات')),
       const SizedBox(height: 24),

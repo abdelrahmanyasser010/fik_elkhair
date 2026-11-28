@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 enum UserMode { requester, helper }
-enum UserGender { male, female, unspecified }
+enum UserGender { male, female }
 enum TripType { oneWay, roundTrip }
 enum HelpRequestStatus { pending, matched, helperOnWay, arrived, inTrip, completed, cancelled }
 enum VerificationStatus { notStarted, pending, verified, rejected }
@@ -12,7 +12,6 @@ extension UserGenderX on UserGender {
   String get label => switch (this) {
     UserGender.male => 'ذكر',
     UserGender.female => 'أنثى',
-    UserGender.unspecified => 'أفضل عدم التحديد',
   };
 }
 
@@ -322,7 +321,7 @@ class UserProfile extends Equatable {
     required this.phone,
     required this.verified,
     required this.governorate,
-    this.gender = UserGender.unspecified,
+    this.gender = UserGender.male,
     this.helperVerification = VerificationStatus.notStarted,
     required this.vehicleType,
     required this.vehicleLabel,

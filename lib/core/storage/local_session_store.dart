@@ -29,7 +29,7 @@ class LocalSessionStore {
     if (name == null || phone == null || governorate == null) return null;
     final genderRaw = prefs.getString('profile_gender');
     final verificationRaw = prefs.getString('helper_verification');
-    final gender = UserGender.values.where((e) => e.name == genderRaw).firstOrNull ?? UserGender.unspecified;
+    final gender = UserGender.values.where((e) => e.name == genderRaw).firstOrNull ?? UserGender.male;
     final verification = VerificationStatus.values.where((e) => e.name == verificationRaw).firstOrNull ?? VerificationStatus.notStarted;
     return UserProfile(
       name: name, phone: phone, verified: prefs.getBool('profile_verified') ?? true, governorate: governorate, gender: gender,

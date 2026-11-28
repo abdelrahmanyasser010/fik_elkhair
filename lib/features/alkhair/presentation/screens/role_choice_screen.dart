@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/volunteer_setup_sheet.dart';
 import '../../domain/models.dart';
 import '../cubit/alkhair_cubit.dart';
 import 'main_shell.dart';
@@ -35,8 +36,8 @@ class RoleChoiceScreen extends StatelessWidget {
             icon: Icons.volunteer_activism_outlined,
             title: 'أقدر أساعد',
             subtitle: 'أنا ماشي في طريق وممكن آخد حد معايا لو المشوار مناسب.',
-            button: 'شوف فرص الخير',
-            onTap: () => _open(context, UserMode.helper),
+            button: 'سجل كمتطوع',
+            onTap: () => _openHelper(context),
           ),
           const Spacer(),
           Container(
@@ -56,6 +57,14 @@ class RoleChoiceScreen extends StatelessWidget {
   void _open(BuildContext context, UserMode mode) {
     context.read<AlkhairCubit>().setMode(mode);
     Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
+  }
+
+  void _openHelper(BuildContext context) async {
+    final ok = await showVolunteerSetupSheet(context);
+    if (ok == true && context.mounted) {
+      context.read<AlkhairCubit>().setMode(UserMode.helper);
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
+    }
   }
 }
 

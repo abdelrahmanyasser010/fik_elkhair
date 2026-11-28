@@ -22,7 +22,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final otp = TextEditingController(text: '1234');
   final name = TextEditingController(text: 'محمد أحمد');
   String governorate = 'القاهرة';
-  UserGender gender = UserGender.unspecified;
+  UserGender gender = UserGender.male;
   int step = 0;
 
   @override
@@ -61,14 +61,14 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 12),
             AppDropdownPicker<UserGender>(
-              label: 'النوع - اختياري',
+              label: 'النوع (ذكر / أنثى)',
               value: gender,
               prefixIcon: Icons.person_outline_rounded,
               items: UserGender.values.map((g) => DropdownOption(value: g, label: g.label)).toList(),
               onChanged: (v) => setState(() => gender = v),
             ),
             const SizedBox(height: 6),
-            Text('نستخدمه فقط لتطبيق تفضيل «سيدات فقط» لو اخترته في الطلبات.', style: Theme.of(context).textTheme.bodySmall),
+            Text('مطلوب لتطبيق تفضيل «سيدات فقط» وضمان خصوصية وأمان المشاوير.', style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: 18),
           FilledButton(onPressed: () async {
